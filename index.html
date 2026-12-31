@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Япон улсаас шинэ жилийн мэндчилгээ ирлээ!</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Marck+Script&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Montserrat:wght@400;500;600&display=swap');
+
+        :root {
+            --gold: #f5d16c;
+            --cream: #fffdf9;
+            --crimson: #7a1420;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b1320;
+            font-family: 'Montserrat', sans-serif;
+            color: var(--cream);
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* 1-Р ҮЕ ШАТ: ГАДНАХ БАЙШИНГИЙН ЗУРАГ */
+        .bg-house {
+            position: fixed;
+            inset: 0;
+            background-image: url('images/house.jpeg');
+            background-size: cover;
+            background-position: center center;
+            z-index: 0;
+            transform-origin: 36% 58%;
+            transition: transform 1.8s cubic-bezier(0.25, 1, 0.5, 1), opacity 1.3s ease;
+        }
+
+        .bg-house.enter-house {
+            transform: scale(2.4);
+            opacity: 0;
+        }
+
+        /* 2-Р ҮЕ ШАТ: ГЭР ДОТОРХ ӨРӨӨ */
+        .bg-main {
+            position: fixed;
+            inset: 0;
+            background-image: url('images/main-photo.jpeg');
+            background-size: cover;
+            background-position: center center;
+            z-index: 0;
+            opacity: 0;
+            transform: scale(1.08);
+            transform-origin: 28% 50%;
+            transition: opacity 1.3s ease, transform 1.8s cubic-bezier(0.25, 1, 0.5, 1);
+            pointer-events: none;
+        }
+
+        .bg-main.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .bg-main.zooming-out {
+            transform: scale(2.1);
+            opacity: 0;
+        }
+
+        /* 3-Р ҮЕ ШАТ: ГАЦУУР МОД */
+        .bg-zoom {
+            position: fixed;
+            inset: 0;
+            background-image: url('images/zoom.jpeg');
+            background-size: cover;
+            background-position: center center;
+            z-index: 0;
+            opacity: 0;
+            transform: scale(1.12);
+            transition: opacity 1.3s ease, transform 2.2s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+
+        .bg-zoom.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .bg-vignette {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.52) 100%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #fx-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* 1-Р ДЭЛГЭЦ */
+        #intro-screen {
+            position: relative;
+            z-index: 3;
+            width: min(92vw, 720px);
+            text-align: center;
+            padding: 16px 24px;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        #intro-screen.fade-out {
+            opacity: 0;
+            transform: scale(0.92);
+            pointer-events: none;
+        }
+
+        .japan-badge {
+            display: inline-block;
+            font-size: clamp(0.68rem, 1.5vw, 0.82rem);
+            letter-spacing: 0.32em;
+            text-transform: uppercase;
+            color: var(--gold);
+            font-weight: 600;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+            background: rgba(10, 18, 32, 0.6);
+            padding: 5px 16px;
+            border-radius: 30px;
+            border: 1px solid rgba(245, 209, 108, 0.45);
+        }
+
+        .intro-title {
+            font-family: 'Marck Script', cursive;
+            font-size: clamp(2rem, 5.2vw, 3.4rem);
+            font-weight: 400;
+            color: #ffffff;
+            line-height: 1.2;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.95), 0 0 35px rgba(10, 20, 40, 0.9);
+            margin-bottom: 22px;
+        }
+
+        .explore-btn {
+            background: linear-gradient(135deg, rgba(139, 24, 38, 0.92), rgba(87, 12, 21, 0.96));
+            border: 1.5px solid var(--gold);
+            color: #fff8e1;
+            padding: 13px 38px;
+            border-radius: 50px;
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1rem, 2.2vw, 1.2rem);
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            cursor: pointer;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), 0 0 22px rgba(245, 209, 108, 0.45);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .explore-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transform: skewX(-25deg);
+            animation: btnShine 3.5s infinite;
+        }
+
+        @keyframes btnShine {
+            0% { left: -100%; }
+            40%, 100% { left: 150%; }
+        }
+
+        /* 2-Р ДЭЛГЭЦ */
+        #selection-screen {
+            display: none;
+            opacity: 0;
+            transform: scale(0.95);
+            position: relative;
+            z-index: 3;
+            width: min(92vw, 760px);
+            text-align: center;
+            padding: 12px 20px;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        #selection-screen.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        #selection-screen.fade-out {
+            opacity: 0;
+            transform: scale(0.92);
+            pointer-events: none;
+        }
+
+        .top-tag {
+            font-size: clamp(0.66rem, 1.4vw, 0.78rem);
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            color: var(--gold);
+            font-weight: 600;
+            display: block;
+            margin-bottom: 6px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+        }
+
+        h1.main-title {
+            font-family: 'Marck Script', cursive;
+            font-size: clamp(1.85rem, 4.5vw, 3rem);
+            font-weight: 400;
+            color: #ffffff;
+            line-height: 1.15;
+            text-shadow: 0 4px 18px rgba(0, 0, 0, 0.95);
+            margin-bottom: 18px;
+        }
+
+        .role-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        .role-btn {
+            width: 100%;
+            background: rgba(18, 10, 6, 0.65);
+            border: 1.5px solid rgba(245, 209, 108, 0.72);
+            color: #ffffff;
+            padding: 13px 22px;
+            border-radius: 50px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+            transition: all 0.3s ease;
+        }
+
+        .role-btn .role-name {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1rem, 2.2vw, 1.22rem);
+            font-weight: 600;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+        }
+
+        .role-btn .arrow {
+            color: var(--gold);
+            font-size: 1.15rem;
+            transition: transform 0.3s ease;
+        }
+
+        .role-btn:hover {
+            background: rgba(122, 20, 32, 0.88);
+            border-color: #fff0b8;
+            transform: translateY(-2px);
+        }
+
+        .role-btn:hover .arrow {
+            transform: translateX(5px);
+        }
+
+        /* 3-Р ДЭЛГЭЦ: ДУГТУЙ БА ЗАХИДАЛ */
+        #letter-stage {
+            position: fixed;
+            inset: 0;
+            z-index: 4;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+            overflow-y: auto;
+        }
+
+        .envelope-wrapper {
+            position: relative;
+            width: min(320px, 72vw);
+            height: min(205px, 48vh);
+            background: linear-gradient(135deg, #8b1826, #570c15);
+            border-radius: 8px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+            border: 1.5px solid var(--gold);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: envPopIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes envPopIn {
+            from { opacity: 0; transform: scale(0.5) translateY(30px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 158px solid transparent;
+            border-right: 158px solid transparent;
+            border-top: 112px solid #a31d2d;
+            transform-origin: top center;
+            transition: transform 0.8s ease;
+            z-index: 3;
+        }
+
+        .envelope-wrapper.open .envelope-flap {
+            transform: translateX(-50%) rotateX(180deg);
+            z-index: 1;
+        }
+
+        .wax-seal {
+            position: relative;
+            z-index: 4;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #ffe699, #c49221);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Marck Script', cursive;
+            font-size: 1.4rem;
+            color: #4a0b12;
+            font-weight: bold;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        .envelope-wrapper.open .wax-seal {
+            opacity: 0;
+            transform: scale(1.4);
+        }
+
+        .letter-paper {
+            display: none;
+            width: min(92vw, 760px);
+            max-height: 86vh;
+            overflow-y: auto;
+            background: linear-gradient(180deg, #fffdf7 0%, #f7efe0 100%);
+            color: #2b1810;
+            padding: 22px 24px;
+            border-radius: 14px;
+            border: 2px solid #d4af37;
+            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.9);
+            animation: letterSlideOut 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            margin: auto;
+        }
+
+        .letter-grid {
+            display: grid;
+            grid-template-columns: 0.95fr 1.15fr;
+            gap: 20px;
+            align-items: center;
+        }
+
+        @keyframes letterSlideOut {
+            0% { opacity: 0; transform: translateY(35px) scale(0.92); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .photo-polaroid {
+            background: #ffffff;
+            padding: 7px 7px 18px 7px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            border: 1px solid #e6dcc8;
+            transform: rotate(-1.2deg);
+        }
+
+        .photo-polaroid img {
+            width: 100%;
+            max-height: 54vh;
+            object-fit: cover;
+            display: block;
+        }
+
+        .letter-content {
+            text-align: left;
+        }
+
+        .letter-paper h2 {
+            font-family: 'Marck Script', cursive;
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            color: #8b1826;
+            margin-bottom: 10px;
+            line-height: 1.15;
+        }
+
+        .letter-message {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(0.92rem, 1.9vw, 1.06rem);
+            line-height: 1.62;
+            color: #2c1a12;
+            margin-bottom: 18px;
+        }
+
+        .back-btn {
+            background: linear-gradient(135deg, #8b1826, #5e0e18);
+            color: #fff6db;
+            border: 1px solid #d4af37;
+            padding: 9px 24px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        #rotate-hint {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(8, 14, 24, 0.92);
+            backdrop-filter: blur(6px);
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 24px;
+        }
+
+        .rotate-box {
+            max-width: 340px;
+            border: 1.5px solid rgba(245, 209, 108, 0.65);
+            border-radius: 18px;
+            padding: 24px 20px;
+            background: rgba(20, 12, 10, 0.8);
+        }
+
+        .rotate-box p {
+            font-size: 0.95rem;
+            line-height: 1.55;
+            margin: 10px 0 16px;
+        }
+
+        .rotate-dismiss {
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 8px 18px;
+            border-radius: 24px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        @media (max-width: 767px) and (orientation: portrait) {
+            body:not(.allow-portrait) #rotate-hint {
+                display: flex;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .letter-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+            .letter-content {
+                text-align: center;
+            }
+            .photo-polaroid img {
+                max-height: 36vh;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="rotate-hint">
+        <div class="rotate-box">
+            <div style="font-size: 1.6rem; color: var(--gold);">↻</div>
+            <p>Зургуудын нарийн деталийг дэлгэц дүүрэн харахын тулд утсаа <strong>хөндлөн</strong> эргүүлнэ үү.</p>
+            <button class="rotate-dismiss" type="button" onclick="document.body.classList.add('allow-portrait')">Босоогоор үзэх</button>
+        </div>
+    </div>
+
+    <div class="bg-house" id="bg-house"></div>
+    <div class="bg-main" id="bg-main"></div>
+    <div class="bg-zoom" id="bg-zoom"></div>
+    <div class="bg-vignette"></div>
+
+    <canvas id="fx-canvas"></canvas>
+
+    <div id="intro-screen">
+        <span class="japan-badge">✦ Тусгай илгээмж ✦</span>
+        <h1 class="intro-title">Япон улсаас шинэ жилийн мэндчилгээ ирлээ!</h1>
+        <button class="explore-btn" id="explore-btn" type="button">Сонирхох</button>
+    </div>
+
+    <div id="selection-screen">
+        <span class="top-tag">Шинэ жилийн баярын мэнд</span>
+        <h1 class="main-title">Гэр бүл доторх байр сууриа тодорхойлно уу.</h1>
+
+        <div class="role-list">
+            <button class="role-btn" data-role="eej" type="button">
+                <span class="role-name">Ээж</span>
+                <span class="arrow">→</span>
+            </button>
+            <button class="role-btn" data-role="tom-egch" type="button">
+                <span class="role-name">Том эгч</span>
+                <span class="arrow">→</span>
+            </button>
+            <button class="role-btn" data-role="dund-egch" type="button">
+                <span class="role-name">Дунд эгч</span>
+                <span class="arrow">→</span>
+            </button>
+            <button class="role-btn" data-role="bor-duu" type="button">
+                <span class="role-name">Бор дүү</span>
+                <span class="arrow">→</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="letter-stage">
+        <div class="envelope-wrapper" id="envelope">
+            <div class="envelope-flap"></div>
+            <div class="wax-seal">2027</div>
+        </div>
+
+        <div class="letter-paper" id="letter-paper">
+            <div class="letter-grid">
+                <div class="photo-polaroid">
+                    <img id="card-photo" src="" alt="Дурсамж зураг">
+                </div>
+                <div class="letter-content">
+                    <h2 id="card-title">Гарчиг</h2>
+                    <p class="letter-message" id="card-message"></p>
+                    <button class="back-btn" id="back-btn" type="button">← Буцах</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Ямар ч аудио/ая тоглуулахгүй хатуу хаалт
+        window.AudioContext = undefined;
+        window.webkitAudioContext = undefined;
+
+        const greetingsData = {
+            'eej': {
+                title: 'Хайрт Ээждээ',
+                photo: 'images/eej.jpg',
+                message: 'Бидний амьдралын хамгийн том түшиг тулгуур, дулаан илч болсон хайрт ээждээ шинэ жилийн баярын мэндийг хүргэе! Энэ жил олон зүйлсийг таныхаа ачаар хүү нь давж туулан гарч чадлаа, тандаа талархаад баршгүй нь ээ, үнэхээр их баярлалаа. Ирж буй ондоо эрүүл энх, инээд хөөрөөр дүүрэн байж, бидэндээ үргэлж гэрэл гэгээ бэлэглэж яваарай. Тандаа хязгааргүй их хайртай шүү!'
+            },
+            'tom-egch': {
+                title: 'Ухаалаг Том Эгчдээ',
+                photo: 'images/tom-egch.jpg',
+                message: 'Том эгч гэдэг ч хамгийн жижигхэн, бяцхан эгчдээ шинэ жилийн мэнд хүргэе! Дүүгээ дахиад нэг хөөрхөн дүүтэй болгож өгсөн тандаа дахин маш их баярлалаа, хурдан очиж хөөрхөн дүүгээ хармаар л байна шүү haha. Ирж буй ондоо та минь эрүүл энх, инээд хөөрөөр дүүрэн, аз жаргалтай, баяр баясгалантай, үргэлж инээмсэглэж яваарай, миний эгч. Тандаа маш их хайртай шүү!'
+            },
+            'dund-egch': {
+                title: 'Хөөрхөн Дунд Эгчдээ',
+                photo: 'images/dund-egch.jpg',
+                message: 'Хамаг бүдүүн дарга болох эгчдээ шинэ жилийн баярын мэнд хүргэе! Энэ жилийг ч та минь бас их мундаг өнгөрөөлөө — гэрт орж эм, гадаа гарч эр гэдэг шиг л, нээрээ ОО-той хамт үзэж тарж байгаа даа, тийм ээ haha. Яах вэ, ганц хоёр нялх ногоо сонирхоод байсан сурагтай байсан, больчихсон юм шиг байна лээ, би ч тэгээд яах вэ, хэлэх үгээ ОО-гоор дамжуулаад хэлчихсэн чинь бичээд яах вэ haha. За тэгээд миний эгч ирж буй ондоо аз хийморь, амжилтаар дүүрэн, аз жаргал, баясгалантай, эрүүл энх яваарай, миний эгч. Хайртай шүү, дүү нь!'
+            },
+            'bor-duu': {
+                title: 'Эрч хүчтэй Бор Дүүдээ',
+                photo: 'images/bor-duu.jpg',
+                message: 'Ээ, миний муу боржгор бор дүү минь шинэ жилийн баярын мэнд хүргэе! Миний муу бор дүү минь ч бас энэ жил их мундаг байлаа. За тэгээд хоёулаа чинь ярих юмаа ярьж байхдаа ярьчихдаг болохоор бичих юм олдохгүй юм haha. За тэгээд миний дүү ирэх ондоо хүсэл мөрөөдлийнхөө төлөө их зүйлийг хийж бүтээгээрэй — аз жаргал, аз хиймориор дүүрэн байж, эрүүл энх, баяр баясгалантай яваарай, миний дүү. Дүүдээ маш их хайртай шүү!'
+            }
+        };
+
+        let sequenceTimers = [];
+
+        function clearSequenceTimers() {
+            sequenceTimers.forEach(id => clearTimeout(id));
+            sequenceTimers = [];
+        }
+
+        function enterHouseScene() {
+            const introScreen = document.getElementById('intro-screen');
+            const bgHouse = document.getElementById('bg-house');
+            const bgMain = document.getElementById('bg-main');
+            const selectionScreen = document.getElementById('selection-screen');
+
+            introScreen.classList.add('fade-out');
+            bgHouse.classList.add('enter-house');
+            bgMain.classList.add('active');
+
+            sequenceTimers.push(setTimeout(() => {
+                introScreen.style.display = 'none';
+                selectionScreen.style.display = 'block';
+                setTimeout(() => selectionScreen.classList.add('visible'), 50);
+            }, 1100));
+        }
+
+        function startTreeSequence(role) {
+            clearSequenceTimers();
+            const data = greetingsData[role];
+            if (!data) return;
+
+            document.getElementById('card-title').innerText = data.title;
+            document.getElementById('card-photo').src = data.photo;
+            document.getElementById('card-message').innerText = data.message;
+
+            const selectionScreen = document.getElementById('selection-screen');
+            const bgMain = document.getElementById('bg-main');
+            const bgZoom = document.getElementById('bg-zoom');
+
+            selectionScreen.classList.add('fade-out');
+            bgMain.classList.add('zooming-out');
+            bgZoom.classList.add('active');
+
+            sequenceTimers.push(setTimeout(() => {
+                selectionScreen.style.display = 'none';
+                const stage = document.getElementById('letter-stage');
+                const envelope = document.getElementById('envelope');
+                const letterPaper = document.getElementById('letter-paper');
+
+                envelope.style.display = 'flex';
+                envelope.classList.remove('open');
+                letterPaper.style.display = 'none';
+                stage.style.display = 'flex';
+
+                sequenceTimers.push(setTimeout(() => {
+                    envelope.classList.add('open');
+                    launchSparkles();
+                }, 600));
+
+                sequenceTimers.push(setTimeout(() => {
+                    envelope.style.display = 'none';
+                    letterPaper.style.display = 'block';
+                }, 1500));
+            }, 1150));
+        }
+
+        function resetScene() {
+            clearSequenceTimers();
+            const stage = document.getElementById('letter-stage');
+            const selectionScreen = document.getElementById('selection-screen');
+            const bgMain = document.getElementById('bg-main');
+            const bgZoom = document.getElementById('bg-zoom');
+
+            stage.style.display = 'none';
+            bgZoom.classList.remove('active');
+            bgMain.classList.remove('zooming-out');
+
+            selectionScreen.style.display = 'block';
+            setTimeout(() => {
+                selectionScreen.classList.remove('fade-out');
+                selectionScreen.classList.add('visible');
+            }, 50);
+        }
+
+        document.getElementById('explore-btn').addEventListener('click', enterHouseScene);
+        document.getElementById('back-btn').addEventListener('click', resetScene);
+        document.querySelectorAll('.role-btn').forEach(btn => {
+            btn.addEventListener('click', () => startTreeSequence(btn.dataset.role));
+        });
+
+        const canvas = document.getElementById('fx-canvas');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+
+        const snow = Array.from({ length: 95 }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: Math.random() * 2.3 + 0.8,
+            vy: Math.random() * 0.75 + 0.3,
+            vx: (Math.random() - 0.5) * 0.35,
+            alpha: Math.random() * 0.6 + 0.25
+        }));
+
+        let bursts = [];
+
+        function launchSparkles() {
+            for (let i = 0; i < 65; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 5 + 1.5;
+                bursts.push({
+                    x: width / 2,
+                    y: height / 2,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1.5,
+                    alpha: 1,
+                    size: Math.random() * 2.8 + 1
+                });
+            }
+        }
+
+        function loopFX() {
+            ctx.clearRect(0, 0, width, height);
+
+            for (const s of snow) {
+                s.y += s.vy;
+                s.x += s.vx;
+                if (s.y > height) { s.y = -5; s.x = Math.random() * width; }
+                ctx.fillStyle = `rgba(255, 250, 240, ${s.alpha})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            for (let i = bursts.length - 1; i >= 0; i--) {
+                const p = bursts[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.04;
+                p.alpha -= 0.016;
+                if (p.alpha <= 0) {
+                    bursts.splice(i, 1);
+                } else {
+                    ctx.globalAlpha = p.alpha;
+                    ctx.fillStyle = '#ffe082';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                }
+            }
+
+            requestAnimationFrame(loopFX);
+        }
+
+        loopFX();
+    </script>
+</body>
+</html>
